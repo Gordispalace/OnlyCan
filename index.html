@@ -200,20 +200,40 @@ nbadge();$("#hav").innerHTML=M.foto_url?`<img class="av" style="width:34px;heigh
 sb.auth.onAuthStateChange((e,s)=>{if(["INITIAL_SESSION","SIGNED_IN","SIGNED_OUT"].includes(e))setTimeout(()=>init(s),0)});
 
 async function botsSinFoto(){const{data:PB}=await sb.from("perfiles").select("id").like("nombre","%(bot)"),ids=(PB||[]).map(x=>x.id);if(!ids.length)return 0;const{data}=await sb.from("mascotas").select("id").in("dueno_id",ids).is("foto_url",null);return(data||[]).length}
-const RZ=[["golden","retriever/golden"],["labrador","labrador"],["caniche","poodle/standard"],["poodle","poodle/standard"],["bulldog fran","bulldog/french"],["beagle","beagle"],["border","collie/border"],["cocker","spaniel/cocker"],["pastor al","germanshepherd"],["chihuahua","chihuahua"],["dachshund","dachshund"],["salchicha","dachshund"],["husky","husky"],["schnauzer","schnauzer/miniature"],["shih","shihtzu"],["rottweiler","rottweiler"],["boxer","boxer"],["galgo","greyhound/italian"],["pug","pug"],["yorkshire","terrier/yorkshire"],["dalmata","dalmatian"]];
-async function fotosBots(){msg("Buscando fotos de perros…");
-const{data:PB}=await sb.from("perfiles").select("id").like("nombre","%(bot)"),bi=(PB||[]).map(x=>x.id);if(!bi.length)return msg("No hay bots cargados");
-const[{data:MB},{data:PP}]=await Promise.all([sb.from("mascotas").select("id,raza,foto_url").in("dueno_id",bi),sb.from("publicaciones").select("id,mascota_id,foto_url").in("autor_id",bi).order("creado_en")]);
+const RZ=[["golden","retriever/golden"],["labrador","labrador"],["caniche","poodle/standard"],["poodle","poodle/standard"],["bulldog fran","bulldog/french"],["beagle","beagle"],["border","collie/border"],["cocker","spaniel/cocker"],["pastor al","german/shepherd"],["chihuahua","chihuahua"],["dachshund","dachshund"],["salchicha","dachshund"],["husky","husky"],["schnauzer","schnauzer/miniature"],["shih","shihtzu"],["rottweiler","rottweiler"],["boxer","boxer"],["galgo","greyhound/italian"],["pug","pug"],["yorkshire","terrier/yorkshire"],["dalmata","dalmatian"]];
+async function fotosBots(){const L=[];let fin=0,th=[];
+const pintar=()=>hoja(`<div class="row"><h3 style="margin:0">📷 Fotos de los bots</h3>${fin?`<button class="g" data-a="cl">✕</button>`:""}</div><div class="m" style="white-space:pre-wrap;font-size:13px;margin:8px 0">${esc(L.join("\n"))}</div>${th.length?`<div class="gal">${th.map(u=>`<div class="gi"><img src="${esc(u)}" alt=""></div>`).join("")}</div>`:""}${fin?`<button class="p" data-a="cl">Cerrar</button>`:""}`),
+log=t=>{L.push(t);pintar()},fallar=t=>{log("✗ "+t);fin=1;pintar()};
+log("1/4 Buscando los bots…");
+const{data:PB,error:e0}=await sb.from("perfiles").select("id").like("nombre","%(bot)");if(e0)return fallar("No pude leer los perfiles: "+e0.message);
+const bi=(PB||[]).map(x=>x.id);if(!bi.length)return fallar("No hay bots cargados. Corré bots-1-semilla.sql primero.");
+const[{data:MB,error:e1},{data:PP}]=await Promise.all([sb.from("mascotas").select("id,nombre,raza,foto_url").in("dueno_id",bi),sb.from("publicaciones").select("id,mascota_id,foto_url").in("autor_id",bi).order("creado_en")]);
+if(e1)return fallar("No pude leer los perros: "+e1.message);
 const{data:ET}=await sb.from("etiquetas").select("publicacion_id"),TS=new Set((ET||[]).map(x=>x.publicacion_id));
-let lista;try{lista=(await(await fetch("https://dog.ceo/api/breeds/list/all")).json()).message}catch(e){return msg("No pude conectar con dog.ceo. Probá de nuevo en unos minutos.")}
-const ok=ph=>{const[b,sb2]=ph.split("/");return lista&&lista[b]&&(!sb2||lista[b].includes(sb2))},
-pedir=async(ph,n)=>{try{const r=await(await fetch(`https://dog.ceo/api/${ph&&ok(ph)?`breed/${ph}/images/random/${n}`:`breeds/image/random/${n}`}`)).json();return(r.message||[]).filter(u=>String(u).startsWith("https://images.dog.ceo/"))}catch(e){return[]}};
-let na=0,np=0;
+log(`✓ ${(MB||[]).length} perros de bots y ${(PP||[]).length} publicaciones`);
+log("2/4 Conectando con dog.ceo (banco gratuito de fotos)…");
+const get=async u=>{const r=await fetch(u);if(!r.ok)throw new Error("HTTP "+r.status);return r.json()};
+let lista;try{lista=(await get("https://dog.ceo/api/breeds/list/all")).message}catch(e){return fallar("No pude conectar con dog.ceo ("+e.message+"). Puede ser tu conexión o un bloqueador de anuncios; probá de nuevo o desde otra red.")}
+log(`✓ conectado (${Object.keys(lista).length} razas disponibles)`);
+const ok=ph=>{const[b,x]=ph.split("/");return lista[b]&&(!x||lista[b].includes(x))},sinFoto=[];
+const buenas=r=>Array.isArray(r.message)?r.message.filter(u=>String(u).startsWith("https://images.dog.ceo/")):[];
+const pedir=async(ph,n)=>{const c=[];if(ph&&ok(ph))c.push(`breed/${ph}/images/random/${n}`);if(ph&&ph.includes("/")&&ok(ph.split("/")[0]))c.push(`breed/${ph.split("/")[0]}/images/random/${n}`);c.push(`breeds/image/random/${n}`);
+for(const u of c){try{const r=buenas(await get("https://dog.ceo/api/"+u));if(r.length)return r}catch(e){}}return[]};
+log("3/4 Eligiendo fotos según la raza y guardándolas…");
+let na=0,np=0;const guardadas=[];
 for(const m of MB||[]){const n=(m.raza||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""),ph=(RZ.find(([k])=>n.includes(k))||[])[1],
-mis=(PP||[]).filter(x=>x.mascota_id==m.id&&!x.foto_url).filter((x,i)=>TS.has(x.id)||i%2==0),im=await pedir(ph,1+mis.length);if(!im.length)continue;
-if(!m.foto_url){const r=await q(sb.rpc("bots_poner_foto",{p_mascota:m.id,p_url:im[0]}));if(r.error)return;na++}
-for(let i=0;i<mis.length&&i+1<im.length;i++){const r=await q(sb.rpc("bots_poner_foto_post",{p_post:mis[i].id,p_url:im[i+1]}));if(r.error)return;np++}}
-msg(`Listo: ${na} perfiles y ${np} publicaciones con foto.`)}
+mis=(PP||[]).filter(x=>x.mascota_id==m.id&&!x.foto_url).filter((x,i)=>TS.has(x.id)||i%2==0),im=await pedir(ph,1+mis.length);if(!im.length){sinFoto.push(m.nombre);continue}
+if(!m.foto_url){const r=await sb.rpc("bots_poner_foto",{p_mascota:m.id,p_url:im[0]});if(r.error)return fallar("No pude guardar la foto: "+r.error.message+(/function|schema cache|find/i.test(r.error.message)?"\n→ Falta correr bots-4-fotos-y-etiquetas.sql en Supabase (consulta nueva y vacía, Chrome sin traducir).":""));na++;guardadas.push(im[0])}
+for(let i=0;i<mis.length&&i+1<im.length;i++){const r=await sb.rpc("bots_poner_foto_post",{p_post:mis[i].id,p_url:im[i+1]});if(r.error)return fallar("No pude guardar una foto de publicación: "+r.error.message);np++}}
+log(`✓ guardadas: ${na} fotos de perfil y ${np} de publicaciones`);
+if(sinFoto.length)log("⚠ dog.ceo no devolvió fotos para: "+sinFoto.join(", "));
+log("4/4 Comprobando que tu navegador pueda mostrar las fotos…");
+const prueba=u=>new Promise(r=>{const i=new Image(),t=setTimeout(()=>r(0),8000);i.onload=()=>{clearTimeout(t);r(1)};i.onerror=()=>{clearTimeout(t);r(0)};i.src=u});
+const t3=guardadas.slice(0,3),rs3=await Promise.all(t3.map(prueba)),vistas=rs3.filter(Boolean).length;th=t3;
+if(!t3.length)log("ℹ Estos perros ya tenían foto, no cambié ninguna de perfil.");
+else if(vistas==t3.length)log(`✓ el navegador muestra las fotos (${vistas}/${t3.length}). Ya deberían verse en la app.`);
+else log(`✗ el navegador NO pudo cargar ${t3.length-vistas} de ${t3.length} fotos de images.dog.ceo. Se guardaron bien, pero algo en tu conexión o un bloqueador las frena: probá desactivar el bloqueador de anuncios para este sitio.`);
+fin=1;pintar()}
 
 const A={
 async in(){const{error}=await sb.auth.signInWithPassword({email:$("#em").value.trim(),password:$("#pw").value});if(error)msg(error.message)},
