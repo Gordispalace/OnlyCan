@@ -159,9 +159,9 @@ async function bus(q){const t=nrm(q).trim();
 if(t.length<2)return `<p class="m">Buscá por barrio o localidad (ej: Villa Crespo), por el nombre o la raza de un perro, o por un lugar como plaza o canil.</p>`;
 const k=t.split(/\s+/).map(x=>x.replace(/[^a-z0-9]/g,"")).filter(Boolean);if(!k.length)return "";
 const w=k.reduce((a,b)=>b.length>a.length?b:a,""),p="*"+w.replace(/[aeioun]/g,"_")+"*",todo=(x,c)=>k.every(z=>nrm(c.map(f=>x[f]).join(" ")).includes(z));
-const[a,b]=await Promise.all([sb.from("mascotas").select("*").neq("dueno_id",U.id).or(`nombre.ilike.${p},raza.ilike.${p},localidad.ilike.${p},gustos.ilike.${p}`).limit(40),sb.from("lugares").select("*").or(`nombre.ilike.${p},direccion.ilike.${p},tipo.ilike.${p}`).limit(40)]);
+const[a,b]=await Promise.all([sb.from("mascotas").select("*").neq("dueno_id",U.id).or(`nombre.ilike.${p},raza.ilike.${p},localidad.ilike.${p}`).limit(40),sb.from("lugares").select("*").or(`nombre.ilike.${p},direccion.ilike.${p},tipo.ilike.${p}`).limit(40)]);
 if(a.error||b.error)return `<p class="m">${esc((a.error||b.error).message)}</p>`;
-let D=(a.data||[]).filter(x=>todo(x,["nombre","raza","localidad","gustos"])),Lg=(b.data||[]).filter(x=>todo({...x,t:LIT[x.tipo]||""},["nombre","direccion","tipo","t"])).slice(0,20);
+let D=(a.data||[]).filter(x=>todo(x,["nombre","raza","localidad"])),Lg=(b.data||[]).filter(x=>todo({...x,t:LIT[x.tipo]||""},["nombre","direccion","tipo","t"])).slice(0,20);
 let vs={},vn=[];if(D.length){const[x,y]=await Promise.all([sb.from("mascota_vacunas").select("*").in("mascota_id",D.map(d=>d.id)),sb.from("vinculos").select("*")]);vs=Object.fromEntries((x.data||[]).map(r=>[r.mascota_id,r.al_dia]));vn=y.data||[];D=D.filter(d=>!soloV||vs[d.id])}
 const dog=d=>{const v=vn.find(x=>(x.mascota_a==M.id&&x.mascota_b==d.id)||(x.mascota_b==M.id&&x.mascota_a==d.id)),
 bt=!v?`<button class="p s" data-a="con" data-v="${d.id}">Conectar</button>`:v.estado=="aceptado"?`<span class="b g">Conectados</span>`:v.mascota_b==M.id?`<button class="p s" data-a="ac" data-v="${v.id}">Aceptar</button>`:`<small>Solicitud enviada</small>`;
@@ -183,7 +183,7 @@ const AM=await amigos(),[a,b,c]=await Promise.all([sb.from("mascotas").select("i
 const cum=(a.data||[]).filter(x=>{if(!x.fecha_nacimiento)return false;const f=new Date(x.fecha_nacimiento+"T12:00");return f.getMonth()==h.getMonth()&&f.getDate()==h.getDate()}).map(x=>"c"+x.id),
 ev=[...(b.data||[]).filter(x=>x.estado!="no_va"&&x.eventos&&mismo(x.eventos.fecha_hora)).map(x=>"e"+x.eventos.id),...(c.data||[]).filter(x=>mismo(x.fecha_hora)).map(x=>"e"+x.id)];
 CK=cum.length||ev.length?[hoyK(),...[...new Set([...cum,...ev])].sort()].join("|"):"";
-if(tab=="ca")calVisto();else dotCal()}
+if(tab=="ca"||matchMedia("(min-width:980px)").matches)calVisto();else dotCal()}
 
 async function muroPropio(){const{data:V}=await sb.from("vacunas").select("*").eq("mascota_id",M.id),Z=V||[],ok=Z.length>0&&Z.every(x=>!x.proxima_dosis||x.proxima_dosis>=hoy);
 return `<div class="card" style="text-align:center"><div style="display:flex;justify-content:center">${av(M.foto_url)}</div><h2>${esc(M.nombre)}</h2><small>${esc(M.raza||"")}${M.fecha_nacimiento?" · 🎂 "+fecha(M.fecha_nacimiento):""}</small><br>${sello(ok)}</div>${DECL}`+await muroDe(M.id,U.id,1,M.nombre)}
