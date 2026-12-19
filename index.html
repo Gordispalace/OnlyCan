@@ -141,7 +141,7 @@ nav span[data-n]::after{content:attr(data-n);position:absolute;top:-3px;right:-9
 html.vzo,html.vzo body{overflow:hidden}
 .vzx{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:10px;z-index:3;width:44px;height:44px;min-height:0;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0}
 .vzi{position:relative;flex:none;min-height:34vh;max-height:66vh;display:flex;align-items:center;justify-content:center;background:#000;touch-action:pan-y}
-.vzi img{display:block;max-width:100%;max-height:66vh;object-fit:contain;-webkit-user-select:none;user-select:none}
+.vzi img{display:block;width:100%;height:auto;max-height:66vh;object-fit:contain;-webkit-user-select:none;user-select:none}
 .vzn{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:46px;height:46px;min-height:0;border-radius:50%;border:0;background:rgba(255,255,255,.22);color:#fff;font-size:30px;line-height:1;padding:0 0 4px;display:flex;align-items:center;justify-content:center}.vzn.l{left:10px}.vzn.r{right:10px}
 .vzp{flex:1 0 auto;background:var(--card);color:var(--ink);min-height:42vh;display:flex;flex-direction:column;min-width:0}
 .vzh{padding:14px 16px 6px}.vzt{margin:4px 0 8px;font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -156,7 +156,7 @@ a.shl{display:block;box-sizing:border-box;text-align:center;text-decoration:none
 @media(min-width:980px){
 #vz{flex-direction:row;overflow:hidden}
 .vzi{flex:1;min-width:0;min-height:0;max-height:none;height:auto}
-.vzi img{max-height:100vh}
+.vzi img{height:100%;max-height:100vh}
 .vzp{flex:none;width:390px;min-height:0;overflow:hidden}
 .vzc{overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 .vzx{left:14px;top:14px}
