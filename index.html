@@ -405,7 +405,7 @@ async function go(t){if(innerWidth>=980&&(t=="ca"||t=="lu"))t="mu";tab=t;const d
 $("#hd .hi [data-a=pfl]").classList.toggle("on",t=="mw"&&!pv);
 $("#hd .hi [data-a=bus]").classList.toggle("on",t=="ex"&&!pv);
 if(rs)$("#app").innerHTML=`<p class="m">Cargando…</p>`;
-const[a,b,c]=await Promise.all([dk?Promise.all([cal(),adCol()]).then(r=>r.join("")):"",dk?lug(1):"",(pv?pper(pv):({mu:muro,mw:muroPropio,ex:expl,pf:perfil,ca:cal,lu:lug,ay:ayuda,ad:adop}[t])())]);
+const[a,b,c]=await Promise.all([dk?Promise.all([adCol(),cal()]).then(r=>r.join("")):"",dk?lug(1):"",(pv?pper(pv):({mu:muro,mw:muroPropio,ex:expl,pf:perfil,ca:cal,lu:lug,ay:ayuda,ad:adop}[t])())]);
 if(dk){$("#izq").innerHTML=a;$("#der").innerHTML=b}$("#app").innerHTML=c;
 if(rs){scrollTo(0,0);$("#app").scrollTop=0}else{scrollTo(0,w);$("#app").scrollTop=sa}$("#izq").scrollTop=si;$("#der").scrollTop=sd;rs=0;
 if(foco){const e=document.getElementById("p"+foco);foco=null;if(e){e.scrollIntoView({block:"center"});e.classList.add("hl")}}
